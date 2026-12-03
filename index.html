@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ساخت پتروشیمی کلر-آلکالی | فیلم ۳۰ ثانیه‌ای</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b1620;color:#e8eef5;font-family:"Geeza Pro",Tahoma,system-ui,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:12px}
+  h1{font-size:17px;margin:4px 0 10px;font-weight:700;color:#eaf1f7}
+  .stage{background:#0b1620;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+  .bar{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  button{background:#f2b705;color:#12202c;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+  button.alt{background:#22394d;color:#e8eef5}
+  input[type=range]{flex:1;min-width:140px;direction:ltr;accent-color:#f2b705}
+  #time{font-size:14px;min-width:104px;text-align:center;direction:ltr;color:#b8c9d8}
+  #msg{font-size:13px;color:#9fb3c8;line-height:1.6}
+  #out{margin-top:12px}
+  #out video{width:100%;border-radius:12px;background:#000}
+  #out a{display:inline-block;margin-top:8px;color:#f2b705;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>فیلم ۳۰ ثانیه‌ای ساخت پتروشیمی کلر-آلکالی — فونداسیون، بتن‌ریزی و نصب سازه</h1>
+  <div class="stage"><canvas id="cv" width="1280" height="720"></canvas></div>
+  <div class="bar">
+    <button id="play" class="alt">توقف</button>
+    <button id="restart" class="alt">از ابتدا</button>
+    <input type="range" id="seek" min="0" max="30" step="0.01" value="0">
+    <span id="time">00:00 / 00:30</span>
+  </div>
+  <div class="bar">
+    <button id="rec">ضبط و ذخیره فیلم (MP4/WebM)</button>
+    <span id="msg"></span>
+  </div>
+  <div id="out"></div>
+</main>
+<script src="engine.js"></script>
+<script src="scene.js"></script>
+<script src="structure.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
