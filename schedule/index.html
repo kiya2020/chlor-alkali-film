@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>برنامه زمان‌بندی ساخت پتروشیمی کلر-آلکالی</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0e1822;color:#e9eff6;font-family:"Geeza Pro",Tahoma,system-ui,sans-serif;font-size:14px}
+  header{background:#12212e;border-bottom:1px solid #1e3345;padding:14px 16px}
+  h1{font-size:17px;margin:0 0 6px;font-weight:700;color:#f2f8fd}
+  h2{font-size:15px;margin:22px 0 8px;color:#f2b705}
+  .sub{font-size:12.5px;color:#9db2c5;line-height:1.7}
+  main{max-width:1500px;margin:0 auto;padding:12px 14px 40px}
+  .cards{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .card{background:#152837;border:1px solid #22405a;border-radius:12px;padding:10px 14px;min-width:150px;flex:1}
+  .card b{display:block;font-size:20px;color:#fff;margin-bottom:2px}
+  .card span{font-size:12px;color:#9db2c5}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  button{background:#f2b705;color:#12202c;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}
+  button.alt{background:#20384c;color:#e9eff6}
+  /* gantt */
+  .gantt{background:#111f2b;border:1px solid #1d3244;border-radius:12px;overflow:hidden}
+  .axis{display:flex;background:#162736;font-size:11px;color:#94a9bc;border-bottom:1px solid #1d3244}
+  .axis div{flex:1;text-align:center;padding:4px 0;border-left:1px solid #1d3244}
+  .row{display:flex;border-bottom:1px solid #17293a;align-items:stretch}
+  .row:last-child{border-bottom:0}
+  .nm{width:44%;min-width:190px;padding:4px 8px;font-size:12px;line-height:1.4;color:#d7e3ee;display:flex;gap:6px;align-items:center}
+  .nm i{color:#7f95a9;font-style:normal;font-size:11px;min-width:26px}
+  .tl{flex:1;position:relative;min-height:24px;background-image:repeating-linear-gradient(to right,#16293a 0 1px,transparent 1px 5%)}
+  .bar{position:absolute;top:5px;height:13px;border-radius:3px;background:#3d7ea6;opacity:.95}
+  .bar.crit{background:#c8482f}
+  .bar.ph{background:#2b4f68;height:9px;top:7px}
+  .bar.rsv{background:#7a6a2a;opacity:.55}
+  .ms{position:absolute;top:5px;width:13px;height:13px;transform:rotate(45deg);background:#f2b705;border:1px solid #8a6400}
+  .ph-name{background:#152a3b;font-weight:700;color:#eaf3fb}
+  .dt{font-size:11px;color:#8ba3b8;margin-inline-start:auto;white-space:nowrap}
+  /* tables */
+  table{width:100%;border-collapse:collapse;font-size:12px;background:#111f2b;border-radius:12px;overflow:hidden}
+  th,td{padding:6px 8px;border-bottom:1px solid #1b2f41;text-align:right;vertical-align:top}
+  th{background:#162736;color:#cfe0ef;font-weight:700;font-size:12px}
+  td.n{color:#93a9bd;white-space:nowrap}
+  tr.crit td:first-child{border-inline-start:3px solid #c8482f}
+  .tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:10.5px;background:#22384b;color:#cfe0ef}
+  .tag.red{background:#5a2418;color:#ffd7cc}
+  .tag.green{background:#1d3b2c;color:#c8f0d8}
+  ol,ul{line-height:1.9;padding-inline-start:20px}
+  .note{background:#152837;border-inline-start:4px solid #f2b705;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:12.5px;line-height:1.8;color:#d5e2ee}
+  @media print{body{background:#fff;color:#000}header,.btns{display:none}.gantt,.card,table{background:#fff;border-color:#bbb}}
+</style>
+</head>
+<body>
+<header>
+  <h1>برنامه زمان‌بندی ساخت پتروشیمی کلر-آلکالی — ۱۵۰٬۰۰۰ تن در سال سود سوزآور (غشایی)</h1>
+  <div class="sub">EPC یکجا، کارگاه کلید در دست، تقویم ۷ روزه (۳۰ روز در ماه) — مبنا: نقطه شروع (NTP) = فروردین ۱۴۰۵</div>
+  <div class="cards" id="cards"></div>
+</header>
+
+<main>
+  <div class="btns">
+    <button id="xml">دریافت فایل MS Project (XML)</button>
+    <button id="csv" class="alt">دریافت CSV فعالیت‌ها</button>
+    <button id="csvr" class="alt">دریافت CSV ریسک‌ها</button>
+    <button onclick="window.print()" class="alt">چاپ / PDF</button>
+  </div>
+
+  <h2>۱) چارت زمان‌بندی (Gantt) — تمام شرح کارها</h2>
+  <div class="gantt" id="gantt"></div>
+
+  <h2>۲) فهرست فعالیت‌ها با تاریخ شمسی</h2>
+  <div style="overflow-x:auto"><table id="tbl"></table></div>
+
+  <h2>۳) ریسک‌های کلیدی و ذخیره زمان</h2>
+  <div class="note">مدت مبنا ۹۲۵ روز است. ذخیره ۱۰٪ (۹۲ روز) برای ریسک‌های شناسایی‌شده و ۶۰ روز ذخیره مدیریتی برای ریسک‌های ناشناخته در نظر گرفته شده؛ جمعاً ۱٬۰۷۷ روز (حدود ۳۵ ماه) تا تحویل موقت در بدترین حالت قابل قبول.</div>
+  <div style="overflow-x:auto"><table id="rtbl"></table></div>
+
+  <h2>۴) فرض‌ها</h2>
+  <ol id="assum"></ol>
+</main>
+
+<script>
+'use strict';
+
+/* ---------- تقویم ---------- */
+const START = new Date(2026, 2, 21);           /* ۱ فروردین ۱۴۰۵ */
+const DAY = 86400000;
+const fa = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' });
+function jdate(day) { return fa.format(new Date(START.getTime() + day * DAY)); }
+function idate(day) {
+  const d = new Date(START.getTime() + day * DAY);
+  const p = n => (n < 10 ? '0' + n : '' + n);
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+/* ---------- فازها ---------- */
+const PH = [
+  { n: '۰ — شروع', c: '#f2b705' },
+  { n: '۱ — مهندسی', c: '#4d7fa8' },
+  { n: '۲ — تدارکات و ساخت تجهیزات', c: '#7a63a8' },
+  { n: '۳ — عملیات عمرانی', c: '#a4793f' },
+  { n: '۴ — نصب سازه و تجهیزات', c: '#3f8f7a' },
+  { n: '۵ — لوله‌کشی', c: '#2f7f9f' },
+  { n: '۶ — برق و ابزاردقیق', c: '#8a7f3f' },
+  { n: '۷ — راه‌اندازی و تحویل', c: '#b0533a' }
+];
+
+/* ---------- فعالیت‌ها ----------
+   id, wbs, name, ph, s=شروع (روز), d=مدت (روز), p=پیش‌نیازها [uid,type,lag]
+   ms=سنگ‌چین, crit=مسیر حیاتی                                        */
+const T = [
+  { id: 1,  wbs: '0',    name: 'نقطه شروع پروژه (NTP) و ابلاغ پیمانکار', ph: 0, s: 0,   d: 0,   p: [], ms: 1, crit: 1 },
+  { id: 2,  wbs: '1.1',  name: 'مهندسی پایه و بسته فرآیند (BEDP)', ph: 1, s: 0,   d: 45,  p: [[1,'FS',0]], crit: 1 },
+  { id: 3,  wbs: '1.2',  name: 'HAZOP، SIL و مطالعات ایمنی فرآیند', ph: 1, s: 45,  d: 30,  p: [[2,'FS',0]], crit: 1 },
+  { id: 4,  wbs: '1.3',  name: 'مهندسی تفصیلی عمران و سازه', ph: 1, s: 60,  d: 120, p: [[2,'SS',15]], crit: 0 },
+  { id: 5,  wbs: '1.4',  name: 'مهندسی تفصیلی تجهیزات، P&ID و دیتاشیت', ph: 1, s: 75,  d: 150, p: [[3,'FS',0]], crit: 1 },
+  { id: 6,  wbs: '1.5',  name: 'مهندسی تفصیلی برق، کنترل و ابزاردقیق', ph: 1, s: 75,  d: 180, p: [[3,'FS',0]], crit: 0 },
+  { id: 7,  wbs: '1.6',  name: 'مدل سه‌بعدی، رفع تضاد و مدارک خرید', ph: 1, s: 225, d: 60,  p: [[5,'FS',0]], crit: 0 },
+  { id: 8,  wbs: '1.7',  name: 'صدور مدارک ساخت (IFC)', ph: 1, s: 285, d: 0,   p: [[7,'FS',0]], ms: 1, crit: 0 },
+
+  { id: 9,  wbs: '2.1',  name: 'سفارش و ساخت سلول‌های غشایی الکترولایزر (long lead)', ph: 2, s: 60,  d: 390, p: [[3,'SS',15]], crit: 1 },
+  { id: 10, wbs: '2.2',  name: 'تحویل سلول‌های الکترولایزر به کارگاه', ph: 2, s: 450, d: 0,   p: [[9,'FS',0]], ms: 1, crit: 1 },
+  { id: 11, wbs: '2.3',  name: 'کمپرسورهای کلر، blower و آب‌بندی', ph: 2, s: 75,  d: 330, p: [[3,'FS',0]], crit: 0 },
+  { id: 12, wbs: '2.4',  name: 'تبخیرکننده‌های سود سوزآور و پمپ‌های آن', ph: 2, s: 90,  d: 360, p: [[3,'FS',15]], crit: 0 },
+  { id: 13, wbs: '2.5',  name: 'ترانسفورماتورهای یکسوساز و سلول‌های یکسوسازی', ph: 2, s: 90,  d: 300, p: [[3,'FS',15]], crit: 0 },
+  { id: 14, wbs: '2.6',  name: 'برج‌های خنک‌کن و پکیج آب خنک‌کننده', ph: 2, s: 90,  d: 270, p: [[3,'FS',15]], crit: 0 },
+  { id: 15, wbs: '2.7',  name: 'پمپ‌ها، مبدل‌های حرارتی و مخازن کوچک', ph: 2, s: 100, d: 240, p: [[5,'SS',25]], crit: 0 },
+  { id: 16, wbs: '2.8',  name: 'مخازن ذخیره سود، هیپوکلریت و آب نمک (field erected)', ph: 2, s: 90,  d: 240, p: [[3,'FS',15]], crit: 0 },
+  { id: 17, wbs: '2.9',  name: 'سازه فلزی، تیر و ستون و ورق‌های سقف', ph: 2, s: 75,  d: 180, p: [[3,'FS',0]], crit: 0 },
+  { id: 18, wbs: '2.10', name: 'لوله بالک، شیرآلات و متریال لوله‌کشی', ph: 2, s: 120, d: 180, p: [[5,'SS',45]], crit: 0 },
+  { id: 19, wbs: '2.11', name: 'DCS/PLC، ابزاردقیق و آنالایزرها', ph: 2, s: 120, d: 270, p: [[6,'SS',45]], crit: 0 },
+  { id: 20, wbs: '2.12', name: 'کابل، ترانس‌های توزیع و تجهیزات برقی', ph: 2, s: 120, d: 200, p: [[6,'SS',45]], crit: 0 },
+
+  { id: 21, wbs: '3.1',  name: 'تجهیز کارگاه: دیوار، دفتر، انبار، آب و برق کارگاه', ph: 3, s: 30,  d: 30,  p: [[1,'SS',30]], crit: 0 },
+  { id: 22, wbs: '3.2',  name: 'خاکبرداری، تسطیح و تراکم به ۹۵٪', ph: 3, s: 60,  d: 75,  p: [[21,'FS',0]], crit: 1 },
+  { id: 23, wbs: '3.3',  name: 'شمع‌کوبی و اجرای شمع‌ها (بتن در جا)', ph: 3, s: 135, d: 110, p: [[22,'FS',0]], crit: 1 },
+  { id: 24, wbs: '3.4',  name: 'پی‌ها، شمع‌کلاهک‌ها و فونداسیون تجهیزات', ph: 3, s: 245, d: 120, p: [[23,'FS',0]], crit: 1 },
+  { id: 25, wbs: '3.5',  name: 'دال‌ها، کفسازی و پلیت‌های نصب تجهیزات', ph: 3, s: 345, d: 120, p: [[24,'SS',100]], crit: 0 },
+  { id: 26, wbs: '3.6',  name: 'ساختمان‌ها: اتاق کنترل، پست، کارگاه و ایمنی', ph: 3, s: 300, d: 180, p: [[22,'SS',165]], crit: 0 },
+  { id: 27, wbs: '3.7',  name: 'فونداسیون، خاک‌ریز و حوضچه مخازن ذخیره', ph: 3, s: 245, d: 110, p: [[24,'SS',0]], crit: 0 },
+  { id: 28, wbs: '3.8',  name: 'جاده‌های دسترسی، زهکشی، محوطه‌سازی وسبز', ph: 3, s: 430, d: 120, p: [[25,'SS',85]], crit: 0 },
+
+  { id: 29, wbs: '4.1',  name: 'نصب سازه فلزی سالن الکترولیز (استیل‌ارکشن)', ph: 4, s: 365, d: 100, p: [[24,'FS',0],[17,'FS',0]], crit: 1 },
+  { id: 30, wbs: '4.2',  name: 'نصب سازه سالن کلر، سود و برج‌ها', ph: 4, s: 395, d: 90,  p: [[24,'SS',30]], crit: 0 },
+  { id: 31, wbs: '4.3',  name: 'نصب پایپ‌رک و سازه نگهدارنده لوله', ph: 4, s: 425, d: 80,  p: [[24,'SS',60]], crit: 0 },
+  { id: 32, wbs: '4.4',  name: 'نصب مکانیکی الکترولایزرها و مونتاژ سل‌ها', ph: 4, s: 465, d: 120, p: [[10,'FS',0],[29,'FS',0]], crit: 1 },
+  { id: 33, wbs: '4.5',  name: 'نصب کمپرسورهای کلر، خشک‌کن و blower', ph: 4, s: 460, d: 80,  p: [[11,'FS',0],[30,'SS',65]], crit: 0 },
+  { id: 34, wbs: '4.6',  name: 'نصب تبخیرکننده‌های سود و مبدل‌ها', ph: 4, s: 465, d: 90,  p: [[12,'FS',0],[30,'SS',70]], crit: 0 },
+  { id: 35, wbs: '4.7',  name: 'نصب مخازن ذخیره (سود ۵۰٪، هیپوکلریت، آب نمک)', ph: 4, s: 355, d: 110, p: [[27,'FS',0],[16,'FS',0]], crit: 0 },
+  { id: 36, wbs: '4.8',  name: 'نصب یکسوسازها، ترانس‌ها و تابلوهای MCC', ph: 4, s: 390, d: 80,  p: [[13,'FS',0],[26,'SS',90]], crit: 0 },
+  { id: 37, wbs: '4.9',  name: 'نصب برج خنک‌کن، پمپ‌های آب خنک و آتش‌نشانی', ph: 4, s: 360, d: 90,  p: [[14,'FS',0],[15,'FS',0]], crit: 0 },
+  { id: 38, wbs: '4.10', name: 'نصب بسته‌های آب نمک، یوتیلیتی و هوای ابزار', ph: 4, s: 400, d: 100, p: [[15,'FS',0],[26,'SS',100]], crit: 0 },
+
+  { id: 39, wbs: '5.1',  name: 'پیش‌سازی لوله (spool fabrication) در یارد', ph: 5, s: 420, d: 120, p: [[18,'FS',0],[29,'SS',55]], crit: 0 },
+  { id: 40, wbs: '5.2',  name: 'لوله‌کشی واحد کلر و خشک‌کن (شامل تیتانیوم)', ph: 5, s: 470, d: 110, p: [[39,'SS',50],[33,'SS',60]], crit: 0 },
+  { id: 41, wbs: '5.3',  name: 'لوله‌کشی الکترولیز، آب نمک و سود سوزآور', ph: 5, s: 490, d: 120, p: [[39,'SS',70],[32,'SS',25],[34,'SS',25]], crit: 1 },
+  { id: 42, wbs: '5.4',  name: 'لوله‌کشی بین‌واحدی روی پایپ‌رک و اتصال به تانک‌فارم', ph: 5, s: 440, d: 90,  p: [[39,'SS',20],[31,'SS',15]], crit: 0 },
+  { id: 43, wbs: '5.5',  name: 'تست فشار، رنگ‌آمیزی، عایق‌کاری و بستن سیستم', ph: 5, s: 610, d: 90,  p: [[40,'FS',0],[41,'FS',0],[42,'FS',0]], crit: 1 },
+
+  { id: 44, wbs: '6.1',  name: 'نصب سینی کابل، کابل‌کشی قدرت و کنترل', ph: 6, s: 420, d: 120, p: [[29,'SS',55]], crit: 0 },
+  { id: 45, wbs: '6.2',  name: 'سلوهای فشار قوی، MCC و زمین‌کردن', ph: 6, s: 430, d: 90,  p: [[36,'SS',40]], crit: 0 },
+  { id: 46, wbs: '6.3',  name: 'نصب ابزاردقیق میدانی، آنالایزر و فیلدباس', ph: 6, s: 500, d: 100, p: [[38,'FS',0],[41,'SS',10]], crit: 0 },
+  { id: 47, wbs: '6.4',  name: 'نصب و پیکربندی DCS/PLC، شبکه و سایبری OT', ph: 6, s: 470, d: 90,  p: [[19,'FS',0],[26,'SS',170]], crit: 0 },
+  { id: 48, wbs: '6.5',  name: 'تست حلقه (loop check) و تست‌های عملکرد سیستم', ph: 6, s: 700, d: 60,  p: [[43,'FS',0],[44,'FS',0],[45,'FS',0],[46,'FS',0],[47,'FS',0]], crit: 1 },
+
+  { id: 49, wbs: '7.1',  name: 'تکمیل مکانیکی (Mechanical Completion)', ph: 7, s: 700, d: 0,   p: [[43,'FS',0],[44,'FS',0],[45,'FS',0]], ms: 1, crit: 1 },
+  { id: 50, wbs: '7.2',  name: 'شستشو، اسیدشویی، خشک‌کردن و بستن سیستم', ph: 7, s: 700, d: 35,  p: [[49,'FS',0]], crit: 1 },
+  { id: 51, wbs: '7.3',  name: 'راه‌اندازی سرد: آب، هوا، آزمون پمپ‌ها و اینترلاک‌ها', ph: 7, s: 760, d: 40,  p: [[48,'FS',0],[50,'FS',0]], crit: 1 },
+  { id: 52, wbs: '7.4',  name: 'تولید اولین آب نمک و اولین کلر (Hot Commissioning)', ph: 7, s: 800, d: 25,  p: [[51,'FS',0]], crit: 1 },
+  { id: 53, wbs: '7.5',  name: 'افزایش تدریجی تا ظرفیت طراحی و پایداری', ph: 7, s: 825, d: 70,  p: [[52,'FS',0]], crit: 1 },
+  { id: 54, wbs: '7.6',  name: 'تست عملکرد (Performance Test) و تضمین‌ها', ph: 7, s: 895, d: 30,  p: [[53,'FS',0]], crit: 1 },
+  { id: 55, wbs: '7.7',  name: 'تحویل موقت (PAC)', ph: 7, s: 925, d: 0,   p: [[54,'FS',0]], ms: 1, crit: 1 },
+  { id: 56, wbs: '7.8',  name: 'دوره تضمین و تحویل نهایی (FAC)', ph: 7, s: 1290, d: 0, p: [[55,'FS',365]], ms: 1, crit: 0 }
+];
+
+/* ---------- ریسک‌ها ---------- */
+const R = [
+  { id: 'R1',  name: 'تأخیر در گشایش اعتبار/نقدینگی و محدودیت‌های بانکی', p: 'بالا', i: 90, m: 'قرارداد مالی بسته، LC پیش از NTP، پرداخت مرحله‌ای به وندورها', o: 'مالی' },
+  { id: 'R2',  name: 'تأخیر تحویل سلول‌های غشایی (تک‌منبع)', p: 'بالا', i: 75, m: 'سفارش زودهنگام، بازرسی مرحله‌ای کارخانه، پنالتی تأخیر، موجودی ۵٪ سلول یدکی', o: 'تدارکات' },
+  { id: 'R3',  name: 'شرایط خاک ضعیف و افزایش تعداد/عمق شمع', p: 'متوسط', i: 45, m: 'گمانه‌زنی تکمیلی در فاز FEED، بیل‌متر با احتساب ۲۰٪ اضافه', o: 'عمران' },
+  { id: 'R4',  name: 'تأخیر ترخیص گمرکی و حمل پروژه‌ای', p: 'بالا', i: 40, m: 'ترخیص‌کار مجرب، پیش‌ترخیص، حمل هوایی قطعات بحرانی', o: 'لجستیک' },
+  { id: 'R5',  name: 'تأخیر تأیید مدارک، HAZOP و مدل سه‌بعدی', p: 'متوسط', i: 30, m: 'چک‌لیست IFC، بازبینی ۲ هفته‌ای، مهندس رابط با کارفرما', o: 'مهندسی' },
+  { id: 'R6',  name: 'کمبود جوشکار/نیروی نصب واجد شرایط', p: 'متوسط', i: 30, m: 'آزمون صلاحیت پیش از نصب، پیمانکار دوم، آموزش در کارگاه', o: 'نصب' },
+  { id: 'R7',  name: 'تأخیر برق‌رسانی و ترانس‌های یکسوساز', p: 'متوسط', i: 35, m: 'پیگیری با شرکت برق، ژنراتور موقت برای راه‌اندازی سرد', o: 'برق' },
+  { id: 'R8',  name: 'آسیب غشا/الکترولیت در راه‌اندازی و نیاز به تعویض', p: 'متوسط', i: 45, m: 'شستشوی دقیق، کنترل کیفیت آب نمک، تیم وندور در سایت ۶ هفته', o: 'راه‌اندازی' },
+  { id: 'R9',  name: 'نشت در تست لوله‌کشی و تست مجدد', p: 'بالا', i: 25, m: 'کنترل رادیوگرافی، پیش‌تست زیرسیستم، تیم تست اضافه', o: 'لوله‌کشی' },
+  { id: 'R10', name: 'تغییر محدوده (افزودن واحد HCl یا افزایش ظرفیت)', p: 'متوسط', i: 45, m: 'تثبیت محدوده پیش از IFC، رویه تغییر با تأیید کارفرما', o: 'مدیریت' },
+  { id: 'R11', name: 'تأخیر DCS/اتوماسیون و تست‌های حلقه', p: 'متوسط', i: 30, m: 'کارگاه FAT و SAT، شبیه‌ساز، اولویت‌بندی حلقه‌های ایمنی', o: 'کنترل' },
+  { id: 'R12', name: 'کمبود متریال فولادی/لوله در بازار', p: 'متوسط', i: 30, m: 'خرید پیش از موعد، دو منبع تأمین، ذخیره در انبار کارگاه', o: 'تدارکات' },
+  { id: 'R13', name: 'حوادث ایمنی و توقف کار (HSE)', p: 'پایین', i: 20, m: 'برنامه HSE، آموزش روزانه، مجوز کار، بیمه', o: 'HSE' },
+  { id: 'R14', name: 'شرایط جوی (گرما/رطوبت/باران) و توقف عملیات بتن', p: 'متوسط', i: 20, m: 'بتن‌ریزی شبانه، افزودنی کندگیر، سایبان', o: 'عمران' },
+  { id: 'R15', name: 'نشت گاز کلر در راه‌اندازی', p: 'پایین', i: 15, m: 'سیستم جذب، دوش و ماسک، مانور مشترک با آتش‌نشانی', o: 'HSE' },
+  { id: 'R16', name: 'تغییر تعرفه/تحریم و مشکل پرداخت به وندور خارجی', p: 'بالا', i: 60, m: 'تأمین از مسیر جایگزین، پیش‌پرداخت، ساخت داخل قطعات یدکی', o: 'مالی' }
+];
+
+/* ---------- محاسبات ---------- */
+const TOTAL = 925;                 /* PAC */
+const RESERVE = Math.round(TOTAL * 0.10);
+const MGMT = 60;
+const END = TOTAL + RESERVE + MGMT;
+
+const byId = {};
+for (const t of T) byId[t.id] = t;
+
+function predText(t) {
+  if (!t.p.length) return '—';
+  return t.p.map(l => l[0] + l[1] + (l[2] ? '+' + l[2] + 'd' : '')).join(' · ');
+}
+function msText(t) { return t.p.map(l => l[0] + l[1] + (l[2] ? '+' + l[2] + ' days' : '')).join(', '); }
+
+/* ---------- کارت‌ها ---------- */
+document.getElementById('cards').innerHTML = [
+  ['مدت مبنا تا PAC', TOTAL + ' روز', '≈ ' + (TOTAL / 30.44).toFixed(1) + ' ماه'],
+  ['با ذخیره ریسک ۱۰٪', (TOTAL + RESERVE) + ' روز', '≈ ' + ((TOTAL + RESERVE) / 30.44).toFixed(1) + ' ماه'],
+  ['با ذخیره مدیریتی', END + ' روز', '≈ ' + (END / 30.44).toFixed(1) + ' ماه'],
+  ['تاریخ PAC (مبنا)', jdate(TOTAL), idate(TOTAL)],
+  ['تحویل نهایی FAC', jdate(1290), idate(1290)]
+].map(c => '<div class="card"><b>' + c[1] + '</b><span>' + c[0] + ' — ' + c[2] + '</span></div>').join('');
+
+/* ---------- چارت ---------- */
+(function gantt() {
+  const host = document.getElementById('gantt');
+  let h = '';
+
+  /* محور ماه‌ها */
+  const months = Math.ceil(END / 30.44);
+  h += '<div class="axis"><div class="nm" style="background:#162736">فعالیت</div>';
+  for (let m = 1; m <= months; m++) h += '<div>' + m + '</div>';
+  h += '</div>';
+
+  const pct = v => (v / END * 100).toFixed(3) + '%';
+
+  /* ردیف ذخیره */
+  h += '<div class="row"><div class="nm ph-name"><span>ذخیره ریسک و مدیریتی</span></div>' +
+       '<div class="tl"><div class="bar rsv" style="left:' + pct(TOTAL) + ';width:' + pct(RESERVE + MGMT) + '"></div></div></div>';
+
+  for (let ph = 0; ph < PH.length; ph++) {
+    const items = T.filter(t => t.ph === ph);
+    if (!items.length) continue;
+    const s0 = Math.min.apply(null, items.map(t => t.s));
+    const s1 = Math.max.apply(null, items.map(t => t.s + t.d));
+    h += '<div class="row"><div class="nm ph-name"><span>' + PH[ph].n + '</span></div>' +
+         '<div class="tl"><div class="bar ph" style="left:' + pct(s0) + ';width:' + pct(Math.max(s1 - s0, 3)) + '"></div></div></div>';
+    for (const t of items) {
+      const left = pct(t.s);
+      const bar = t.ms
+        ? '<div class="ms" style="left:' + left + '"></div>'
+        : '<div class="bar' + (t.crit ? ' crit' : '') + '" style="left:' + left + ';width:' + pct(Math.max(t.d, 1)) + '"></div>';
+      h += '<div class="row"><div class="nm" title="' + predText(t) + '"><i>' + t.wbs + '</i><span>' + t.name + '</span>' +
+           (t.crit ? '<span class="tag red" style="margin-inline-start:auto">حیاتی</span>' : '') + '</div>' +
+           '<div class="tl">' + bar + '</div></div>';
+    }
+  }
+  host.innerHTML = h;
+})();
+
+/* ---------- جدول فعالیت‌ها ---------- */
+(function table() {
+  let h = '<tr><th style="width:46px">#</th><th style="width:60px">WBS</th><th>شرح فعالیت</th><th style="width:92px">شروع</th><th style="width:92px">پایان</th><th style="width:56px">مدت</th><th style="width:130px">پیش‌نیاز</th></tr>';
+  for (const t of T) {
+    h += '<tr' + (t.crit ? ' class="crit"' : '') + '>' +
+      '<td class="n">' + t.id + '</td>' +
+      '<td class="n">' + t.wbs + '</td>' +
+      '<td>' + t.name + (t.ms ? ' <span class="tag">سنگ‌چین</span>' : '') + '</td>' +
+      '<td class="n">' + jdate(t.s) + '</td>' +
+      '<td class="n">' + jdate(t.s + t.d) + '</td>' +
+      '<td class="n">' + (t.ms ? '—' : t.d) + '</td>' +
+      '<td class="n">' + predText(t) + '</td></tr>';
+  }
+  document.getElementById('tbl').innerHTML = h;
+})();
+
+/* ---------- جدول ریسک ---------- */
+(function risk() {
+  let h = '<tr><th style="width:44px">#</th><th>ریسک</th><th style="width:64px">احتمال</th><th style="width:74px">اثر (روز)</th><th>اقدام کاهش‌دهنده</th><th style="width:76px">مسئول</th></tr>';
+  for (const r of R) {
+    h += '<tr><td class="n">' + r.id + '</td><td>' + r.name + '</td><td class="n">' + r.p + '</td>' +
+      '<td class="n">' + r.i + '</td><td>' + r.m + '</td><td class="n">' + r.o + '</td></tr>';
+  }
+  document.getElementById('rtbl').innerHTML = h;
+})();
+
+/* ---------- فرض‌ها ---------- */
+document.getElementById('assum').innerHTML = [
+  'ظرفیت ۱۵۰٬۰۰۰ تن در سال سود سوزآور (۱۰۰٪) با فرآیند غشایی؛ ظرفیت کلر متناظر.',
+  'محدوده: آب نمک و انحلال نمک، الکترولیز، سردکردن/خشک‌کردن و کمپرس کلر، تبخیر سود، مخازن، یوتیلیتی، برق و یکسوسازی، DCS و ایمنی.',
+  'قرارداد EPC یکجا و کلید در دست؛ کارفرما زمین، آب و برق ورودی را تأمین می‌کند.',
+  'مهندسی پایه (FEED) پیش از NTP انجام شده؛ مجوزهای محیط زیست و ساخت در handover موجود است.',
+  'تقویم ۷ روزه با ۱۰ ساعت کار در روز؛ اگر تقویم ۶ روزه شود حدود ۸٪ به مدت‌ها اضافه می‌شود.',
+  'سلول‌های غشایی، کمپرسورهای کلر، تبخیرکننده و یکسوسازها long lead هستند و پیش از پایان مهندسی تفصیلی سفارش می‌شوند.',
+  'بدون اعتصاب، بدون تحریم جدید مؤثر بر تأمین، بدون تغییر محدوده بیش از ۵٪.',
+  'پیش‌بینی نیروی انسانی: اوج کارگاه حدود ۱٬۲۰۰ نفر در ماه‌های ۱۴ تا ۲۲.'
+].map(s => '<li>' + s + '</li>').join('');
+
+/* ---------- خروجی‌ها ---------- */
+function download(name, text, type) {
+  const bom = type.indexOf('csv') >= 0 ? '\ufeff' : '';
+  const blob = new Blob([bom + text], { type: type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+/* CSV فعالیت‌ها — برای Excel و ورود به MS Project */
+document.getElementById('csv').addEventListener('click', function () {
+  const rows = [['ID', 'WBS', 'Task Name', 'Phase', 'Start', 'Finish', 'Duration (days)', 'Predecessors', 'Critical']];
+  for (const t of T) {
+    rows.push([t.id, t.wbs, t.name, PH[t.ph].n, idate(t.s), idate(t.s + t.d),
+      t.ms ? 0 : t.d, msText(t), t.crit ? 'بله' : 'خیر']);
+  }
+  const csv = rows.map(function (r) {
+    return r.map(function (c) {
+      const s = String(c).replace(/"/g, '""');
+      return /[",\n]/.test(s) ? '"' + s + '"' : s;
+    }).join(',');
+  }).join('\r\n');
+  download('Chlor-Alkali-Schedule.csv', csv, 'text/csv;charset=utf-8');
+});
+
+/* CSV ریسک‌ها */
+document.getElementById('csvr').addEventListener('click', function () {
+  const rows = [['ID', 'Risk', 'Probability', 'Impact (days)', 'Mitigation', 'Owner']];
+  for (const r of R) rows.push([r.id, r.name, r.p, r.i, r.m, r.o]);
+  const csv = rows.map(function (r) {
+    return r.map(function (c) {
+      const s = String(c).replace(/"/g, '""');
+      return /[",\n]/.test(s) ? '"' + s + '"' : s;
+    }).join(',');
+  }).join('\r\n');
+  download('Chlor-Alkali-Risk-Register.csv', csv, 'text/csv;charset=utf-8');
+});
+
+/* ---------- MS Project XML ---------- */
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function isoDate(day) {
+  const d = new Date(START.getTime() + day * DAY);
+  const p = n => (n < 10 ? '0' + n : '' + n);
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T08:00:00';
+}
+const TYPE = { FS: 1, SS: 3, FF: 0, SF: 2 };
+
+document.getElementById('xml').addEventListener('click', function () {
+  /* دامنه‌ی زمانی هر فاز برای ردیف خلاصه */
+  const phases = [];
+  for (let p = 0; p < PH.length; p++) {
+    const its = T.filter(t => t.ph === p);
+    if (!its.length) continue;
+    let s = Infinity, e = -Infinity;
+    for (const t of its) { if (t.s < s) s = t.s; if (t.s + t.d > e) e = t.s + t.d; }
+    phases.push({ ph: p, s: s, e: e });
+  }
+
+  let uid = 0;
+  const UID = {};
+  /* ردیف خلاصه‌ی فازها + خود فعالیت‌ها */
+  const lines = [];
+  lines.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
+  lines.push('<Project xmlns="http://schemas.microsoft.com/project">');
+  lines.push('  <SaveVersion>14</SaveVersion>');
+  lines.push('  <Name>Chlor-Alkali EPC Schedule</Name>');
+  lines.push('  <Title>برنامه زمان‌بندی ساخت پتروشیمی کلر-آلکالی</Title>');
+  lines.push('  <ScheduleFromStart>1</ScheduleFromStart>');
+  lines.push('  <StartDate>' + isoDate(0) + '</StartDate>');
+  lines.push('  <FinishDate>' + isoDate(END) + '</FinishDate>');
+  lines.push('  <FYStartDate>1</FYStartDate>');
+  lines.push('  <CriticalSlackLimit>0</CriticalSlackLimit>');
+  lines.push('  <CurrencyDigits>0</CurrencyDigits>');
+  lines.push('  <CurrencyCode>IRR</CurrencyCode>');
+  lines.push('  <MinutesPerDay>480</MinutesPerDay>');
+  lines.push('  <MinutesPerWeek>3360</MinutesPerWeek>');
+  lines.push('  <DaysPerMonth>30</DaysPerMonth>');
+  lines.push('  <CalendarUID>1</CalendarUID>');
+  lines.push('  <DefaultStartTime>08:00:00</DefaultStartTime>');
+  lines.push('  <DefaultFinishTime>17:00:00</DefaultFinishTime>');
+  lines.push('  <Calendars><Calendar><UID>1</UID><Name>۷ روزه</Name><IsBaseCalendar>1</IsBaseCalendar>' +
+    '<WeekDays>');
+  for (let d = 1; d <= 7; d++) {
+    lines.push('      <WeekDay><DayType>' + d + '</DayType><DayWorking>1</DayWorking>' +
+      '<WorkingTimes><WorkingTime><FromTime>08:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime></WorkingTimes>' +
+      '</WeekDay>');
+  }
+  lines.push('    </WeekDays></Calendar></Calendars>');
+
+  lines.push('  <Tasks>');
+
+  /* خلاصه‌ی پروژه */
+  uid = 1; UID['root'] = uid;
+  lines.push(taskXml({
+    uid: uid, id: uid, name: 'ساخت پتروشیمی کلر-آلکالی', wbs: '0', outline: 0,
+    start: 0, dur: END, summary: 1, ms: 0, preds: [], crit: 0, cpl: 0
+  }));
+
+  /* فعالیت‌ها: اول شناسه‌های فازها و کارها، بعد درخت فاز‌ها و کارها */
+  for (const ph of phases) {
+    uid += 1; UID['ph' + ph.ph] = uid;
+  }
+  for (const t of T) {
+    uid += 1; UID[t.id] = uid;
+  }
+
+  for (const ph of phases) {
+    lines.push(taskXml({
+      uid: UID['ph' + ph.ph], id: UID['ph' + ph.ph], name: PH[ph.ph].n,
+      wbs: String(ph.ph + 1), outline: 1,
+      start: ph.s, dur: ph.e - ph.s, summary: 1, ms: 0,
+      preds: '', crit: 0
+    }));
+    for (const t of T) {
+      if (t.ph !== ph.ph) continue;
+      const preds = t.p.map(function (l) {
+        return '<PredecessorLink><PredecessorUID>' + UID[l[0]] + '</PredecessorUID>' +
+          '<Type>' + (TYPE[l[1]] === undefined ? 1 : TYPE[l[1]]) + '</Type>' +
+          '<CrossProject>0</CrossProject>' +
+          '<LinkLag>' + (l[2] * 480 * 10) + '</LinkLag><LagFormat>7</LagFormat></PredecessorLink>';
+      }).join('');
+      lines.push(taskXml({
+        uid: UID[t.id], id: UID[t.id], name: t.name,
+        wbs: String(t.ph + 1) + '.' + t.wbs.split('.')[1],
+        outline: 2, start: t.s, dur: t.d, summary: 0, ms: t.ms ? 1 : 0,
+        preds: preds, crit: t.crit ? 1 : 0
+      }));
+    }
+  }
+
+  lines.push('  </Tasks>');
+  lines.push('</Project>');
+
+  function taskXml(o) {
+    const dur = (o.dur * 8) + 'H0M0S';
+    let x = '    <Task>\n';
+    x += '      <UID>' + o.uid + '</UID>\n';
+    x += '      <ID>' + o.id + '</ID>\n';
+    x += '      <Name>' + esc(o.name) + '</Name>\n';
+    x += '      <Type>1</Type>\n';
+    x += '      <IsNull>0</IsNull>\n';
+    x += '      <CreateDate>' + isoDate(0) + '</CreateDate>\n';
+    x += '      <WBS>' + o.wbs + '</WBS>\n';
+    x += '      <OutlineNumber>' + o.wbs + '</OutlineNumber>\n';
+    x += '      <OutlineLevel>' + o.outline + '</OutlineLevel>\n';
+    x += '      <Priority>500</Priority>\n';
+    x += '      <Start>' + isoDate(o.start) + '</Start>\n';
+    x += '      <Finish>' + isoDate(o.start + o.dur) + '</Finish>\n';
+    x += '      <Duration>PT' + dur + '</Duration>\n';
+    x += '      <DurationFormat>7</DurationFormat>\n';
+    x += '      <Work>PT0H0M0S</Work>\n';
+    x += '      <ResumeValid>0</ResumeValid>\n';
+    x += '      <EffortDriven>0</EffortDriven>\n';
+    x += '      <Recurring>0</Recurring>\n';
+    x += '      <OverAllocated>0</OverAllocated>\n';
+    x += '      <Estimated>0</Estimated>\n';
+    x += '      <Milestone>' + o.ms + '</Milestone>\n';
+    x += '      <Summary>' + o.summary + '</Summary>\n';
+    x += '      <Critical>' + o.crit + '</Critical>\n';
+    x += '      <IsSubproject>0</IsSubproject>\n';
+    x += '      <IsSubprojectReadOnly>0</IsSubprojectReadOnly>\n';
+    x += '      <ExternalTask>0</ExternalTask>\n';
+    x += '      <EarlyStart>' + isoDate(o.start) + '</EarlyStart>\n';
+    x += '      <EarlyFinish>' + isoDate(o.start + o.dur) + '</EarlyFinish>\n';
+    x += '      <LateStart>' + isoDate(o.start) + '</LateStart>\n';
+    x += '      <LateFinish>' + isoDate(o.start + o.dur) + '</LateFinish>\n';
+    x += '      <StartVariance>0</StartVariance>\n';
+    x += '      <FinishVariance>0</FinishVariance>\n';
+    x += '      <WorkVariance>0</WorkVariance>\n';
+    x += '      <FreeSlack>0</FreeSlack>\n';
+    x += '      <TotalSlack>0</TotalSlack>\n';
+    x += '      <FixedCost>0</FixedCost>\n';
+    x += '      <FixedCostAccrual>3</FixedCostAccrual>\n';
+    x += '      <PercentComplete>0</PercentComplete>\n';
+    x += '      <PercentWorkComplete>0</PercentWorkComplete>\n';
+    x += '      <Cost>0</Cost>\n';
+    x += '      <OvertimeCost>0</OvertimeCost>\n';
+    x += '      <OvertimeWork>PT0H0M0S</OvertimeWork>\n';
+    x += '      <ActualDuration>PT0H0M0S</ActualDuration>\n';
+    x += '      <ActualCost>0</ActualCost>\n';
+    x += '      <ActualOvertimeCost>0</ActualOvertimeCost>\n';
+    x += '      <ActualWork>PT0H0M0S</ActualWork>\n';
+    x += '      <ActualOvertimeWork>PT0H0M0S</ActualOvertimeWork>\n';
+    x += '      <RemainingDuration>PT' + dur + '</RemainingDuration>\n';
+    x += '      <RemainingCost>0</RemainingCost>\n';
+    x += '      <RemainingWork>PT0H0M0S</RemainingWork>\n';
+    x += '      <RemainingOvertimeCost>0</RemainingOvertimeCost>\n';
+    x += '      <RemainingOvertimeWork>PT0H0M0S</RemainingOvertimeWork>\n';
+    if (o.preds) x += o.preds + '\n';
+    x += '    </Task>';
+    return x;
+  }
+
+  download('Chlor-Alkali-Schedule.xml', lines.join('\n'), 'application/xml;charset=utf-8');
+});
+</script>
+</body>
+</html>
